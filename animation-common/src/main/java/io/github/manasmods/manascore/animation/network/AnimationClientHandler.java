@@ -27,21 +27,39 @@ public class AnimationClientHandler {
         if (!(entity instanceof LivingEntity living)) return;
 
         PlayerAnimationAPI.PlayerAnimationState state = PlayerAnimationAPI.state(living);
-        if (packet.animation().isEmpty()) {
+        if (packet.animation().isEmpty() && state.resumeSaved()) {
+            state.override = true;
+        } else if (packet.animation().isEmpty()) {
             // Reset animation
             state.reset = true;
             state.firstPerson = false;
+            state.endFirstPerson = false;
             state.currentAnimation = "";
             state.nextAnimation = "";
+            state.startProgress = 0f;
             state.hasProgress = false;
         } else {
             // Start animation
             if (!PlayerAnimationAPI.canPlay(packet.animation(), state.currentAnimation)) return;
+            // An animation ends the saved one of its own family, like a release ending its hold
+            String family = PlayerAnimationAPI.getAnimationFamily(packet.animation());
+            state.savedAnimations.removeIf(saved -> PlayerAnimationAPI.getAnimationFamily(saved.key).equals(family));
+            saveInterrupted(state, family);
             state.currentAnimation = packet.animation();
             state.nextAnimation = packet.nextAnimation();
+            state.startProgress = 0f;
             state.override = packet.override();
             state.firstPerson = packet.firstPerson();
+            state.endFirstPerson = false;
         }
+    }
+
+    private static void saveInterrupted(PlayerAnimationAPI.PlayerAnimationState state, String family) {
+        boolean holding = PlayerAnimationAPI.isHoldingAnimation(state.currentAnimation);
+        // An intro cut short saves the loop it leads into, from its start
+        String key = holding ? state.currentAnimation : state.nextAnimation;
+        if (!PlayerAnimationAPI.isHoldingAnimation(key) || PlayerAnimationAPI.getAnimationFamily(key).equals(family)) return;
+        state.savedAnimations.add(new PlayerAnimationAPI.SavedAnimation(key, holding && state.hasProgress ? state.progress : 0f, state.firstPerson));
     }
 
     /**

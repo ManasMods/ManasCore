@@ -110,6 +110,10 @@ public class HumanoidAnimationHelper {
         // Apply pending reset
         if (data.reset) {
             data.reset = false;
+            if (data.endFirstPerson) {
+                data.endFirstPerson = false;
+                data.firstPerson = false;
+            }
             data.lastAnimationProgress = 0f;
             data.playedSounds.clear();
             PlayerAnimationAPI.active_animations.remove(entity);
@@ -124,7 +128,10 @@ public class HumanoidAnimationHelper {
                 data.hasProgress = false;
                 data.lastAnimationProgress = 0f;
                 data.playedSounds.clear();
-                data.firstPerson = conditional != null && conditional.firstPerson();
+                if (conditional != null && conditional.firstPerson()) {
+                    data.firstPerson = true;
+                    data.endFirstPerson = false;
+                } else if (data.firstPerson) data.endFirstPerson = true;
                 PlayerAnimationAPI.active_animations.remove(entity);
             }
             if (conditional == null) return;
@@ -166,11 +173,12 @@ public class HumanoidAnimationHelper {
         float animationProgress;
         float lastAnimationProgress = data.lastAnimationProgress;
         if (!data.hasProgress) {
-            animationProgress = 0f;
+            animationProgress = data.startProgress;
+            data.startProgress = 0f;
             data.hasProgress = true;
             data.progress = animationProgress;
             data.lastTickTime = time;
-            data.lastAnimationProgress = 0f;
+            data.lastAnimationProgress = animationProgress;
 
         } else {
             animationProgress = data.progress;
@@ -193,6 +201,9 @@ public class HumanoidAnimationHelper {
                         data.playedSounds.clear();
                         PlayerAnimationAPI.active_animations.remove(entity);
                         animationProgress = animation.length;
+                    } else if (data.resumeSaved()) {
+                        PlayerAnimationAPI.active_animations.remove(entity);
+                        animationProgress = animation.length;
                     } else {
                         // Reset animation
                         data.currentAnimation = "";
@@ -201,7 +212,7 @@ public class HumanoidAnimationHelper {
                         data.lastAnimationProgress = 0f;
                         data.playedSounds.clear();
                         data.reset = true;
-                        data.firstPerson = false;
+                        data.endFirstPerson = true;
                         PlayerAnimationAPI.active_animations.remove(entity);
                         animationProgress = animation.length;
                     }

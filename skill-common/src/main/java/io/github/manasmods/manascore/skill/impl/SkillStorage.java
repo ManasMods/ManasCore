@@ -419,6 +419,8 @@ public class SkillStorage extends Storage implements Skills {
         for (TickingSkill skill : List.copyOf(storage.getHeldSkills())) {
             Optional<ManasSkillInstance> instance = storage.getSkill(skill.getSkill());
             instance.ifPresentOrElse(skillInstance -> {
+                if (skillInstance.shouldTriggerReleaseOnHeldInterrupt(livingEntity, skill.getKeyNumber(), skill.getMode()))
+                    storage.handleSkillRelease(skillInstance, skill.getKeyNumber(), skill.getMode(), true);
                 skill.getSkill().removeAttributeModifiers(skillInstance, livingEntity, skill.getMode());
                 skillInstance.onHeldStop(livingEntity, skill.getDuration(), skill.getMode());
             }, () -> skill.getSkill().onHeldStop(null, livingEntity, skill.getDuration(), skill.getMode()));

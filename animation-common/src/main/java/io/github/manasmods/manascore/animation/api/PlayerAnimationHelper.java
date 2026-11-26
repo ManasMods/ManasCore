@@ -23,6 +23,9 @@ public final class PlayerAnimationHelper {
      * Does nothing when called on the client.
      * <p>
      * Listeners of {@link AnimationEvents#TRIGGER_ANIMATION_EVENT_EVENT} can change the values or stop the animation.
+     * <p>
+     * A looping or held animation it interrupts continues from where it stopped once this one ends, unless both keys share
+     * the name before the last {@code .}, like {@code slash.loop} and {@code slash.stop}.
      *
      * @param entity        Affected {@link Entity} playing the animation.
      * @param animation     Animation key ({@code <modid>:<name>}). An empty string resets the active animation.
@@ -69,7 +72,7 @@ public final class PlayerAnimationHelper {
     }
 
     /**
-     * Used to reset any active animation on the {@link Entity}.
+     * Used to end the active animation on the {@link Entity}. An animation it interrupted continues from where it stopped.
      */
     public static void stop(Entity entity) {
         play(entity, "", "", true, true);

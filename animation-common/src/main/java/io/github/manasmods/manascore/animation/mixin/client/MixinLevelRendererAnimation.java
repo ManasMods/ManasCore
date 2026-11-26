@@ -35,6 +35,13 @@ public abstract class MixinLevelRendererAnimation {
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void markRenderingLevel(DeltaTracker deltaTracker, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f matrix4f, Matrix4f matrix4f2, CallbackInfo ci) {
         PlayerAnimationAPI.renderingLevel = true;
+        if (camera.getEntity() instanceof Player player) {
+            PlayerAnimationAPI.PlayerAnimationState state = PlayerAnimationAPI.state(player);
+            if (state.endFirstPerson) {
+                state.endFirstPerson = false;
+                state.firstPerson = false;
+            }
+        }
     }
 
     /**

@@ -102,6 +102,22 @@ public class PlayerAnimationAPI {
      * Used to get the {@link PlayerAnimationState} of the {@link LivingEntity}.
      * A new state is created if the entity has none.
      */
+    /**
+     * Used to get the family of an animation key, the key up to its last {@code .}. {@code slash.start}, {@code slash.loop} and {@code slash.stop} share one.
+     */
+    public static String getAnimationFamily(String key) {
+        int dot = key.lastIndexOf('.');
+        return dot > key.indexOf(':') ? key.substring(0, dot) : key;
+    }
+
+    /**
+     * Determine if the animation of the key loops or holds its last frame.
+     */
+    public static boolean isHoldingAnimation(String key) {
+        PlayerAnimation animation = animations.get(key);
+        return animation != null && (animation.loop || animation.hold_on_last_frame);
+    }
+
     public static PlayerAnimationState state(LivingEntity entity) {
         return states.computeIfAbsent(entity, key -> new PlayerAnimationState());
     }
@@ -207,6 +223,8 @@ public class PlayerAnimationAPI {
         public boolean override = false;
         /** true shows the playing animation from the first person view of the owner. */
         public boolean firstPerson = false;
+        /** true turns {@link #firstPerson} off before the next frame draws. Cleared once applied. */
+        public boolean endFirstPerson = false;
         /** true clears the active animation on the next pose. Cleared once applied. */
         public boolean reset = false;
         /** true once the playback has started and {@link #progress} is valid. */
@@ -219,6 +237,37 @@ public class PlayerAnimationAPI {
         public float lastAnimationProgress = 0f;
         /** Times of the sound effects that already played in the current loop. */
         public final Set<Float> playedSounds = new HashSet<>();
+        public final List<SavedAnimation> savedAnimations = new ArrayList<>();
+        public float startProgress = 0f;
+
+        /**
+         * Used to continue the last interrupted animation. Returns false if there is none.
+         */
+        public boolean resumeSaved() {
+            if (this.savedAnimations.isEmpty()) return false;
+            SavedAnimation saved = this.savedAnimations.remove(this.savedAnimations.size() - 1);
+            this.currentAnimation = saved.key;
+            this.nextAnimation = "";
+            this.startProgress = saved.progress;
+            this.hasProgress = false;
+            this.playedSounds.clear();
+            if (saved.firstPerson) {
+                this.firstPerson = true;
+                this.endFirstPerson = false;
+            } else if (this.firstPerson) this.endFirstPerson = true;
+            return true;
+        }
+    }
+
+    public static class SavedAnimation {
+        public final String key;
+        public final float progress;
+        public final boolean firstPerson;
+        public SavedAnimation(String key, float progress, boolean firstPerson) {
+            this.key = key;
+            this.progress = progress;
+            this.firstPerson = firstPerson;
+        }
     }
 
     /**
